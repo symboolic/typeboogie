@@ -316,6 +316,9 @@ jobs:
           echo "$SIGNED_SHA256  dist/Typeboogie-$VERSION-macOS-arm64.zip" | shasum -a 256 -c - || { echo "::error::pacchetto diverso da quello firmato"; exit 1; }
           echo "$SOURCE_SHA256  dist/Typeboogie-$VERSION-source.tar.gz" | shasum -a 256 -c - || { echo "::error::archivio dei sorgenti diverso da quello della build"; exit 1; }
           echo "$WINDOWS_SHA256  dist/Typeboogie-$VERSION-windows-x64-setup.exe" | shasum -a 256 -c - || { echo "::error::installer Windows diverso da quello della build"; exit 1; }
+          # copie con nome stabile per i link «latest/download» (l'updater usa solo i nomi con la versione)
+          cp "dist/Typeboogie-$VERSION-macOS-arm64.zip" dist/Typeboogie-macOS-arm64.zip
+          cp "dist/Typeboogie-$VERSION-windows-x64-setup.exe" dist/Typeboogie-windows-x64-setup.exe
           gh release create "v$VERSION" "dist/Typeboogie-$VERSION-macOS-arm64.zip" "dist/Typeboogie-$VERSION-windows-x64-setup.exe" \
-            "dist/Typeboogie-$VERSION-source.tar.gz" \
+            "dist/Typeboogie-$VERSION-source.tar.gz" dist/Typeboogie-macOS-arm64.zip dist/Typeboogie-windows-x64-setup.exe \
             --title "Typeboogie $VERSION" --generate-notes --verify-tag
