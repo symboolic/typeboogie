@@ -8,6 +8,11 @@ Typeboogie observes the **physical position** and **timing** of keys; it never s
 Secure Input silences password fields. Windows has no equivalent guarantee: pause the app when typing sensitive
 information. The app does not save keystrokes or send them over the network.
 
+## Download
+
+- **macOS** (Apple Silicon, macOS 14+): [Typeboogie-macOS-arm64.zip](https://github.com/symboolic/typeboogie/releases/latest/download/Typeboogie-macOS-arm64.zip) — signed and notarized, updates itself.
+- **Windows** (x64): [Typeboogie-windows-x64-setup.exe](https://github.com/symboolic/typeboogie/releases/latest/download/Typeboogie-windows-x64-setup.exe) — not code-signed yet (SmartScreen: *More info → Run anyway*); the app tells you when a new version is out.
+
 ## How typing becomes music
 
 | Gesture | Effect |
@@ -71,7 +76,7 @@ the GitHub release with all three (job `publish`). Installed macOS apps find it 
 
 Download `Typeboogie-X.Y.Z-windows-x64-setup.exe` from the releases page. The installer is **not code-signed yet**:
 Windows SmartScreen will warn about an unknown publisher — choose **More info → Run anyway**. Because it is unsigned,
-the Windows app does not update itself: install new versions from the releases page.
+the Windows app does not install updates itself: it tells you when a new version is out and opens its release page.
 
 To build it yourself see [scripts/README-windows.txt](scripts/README-windows.txt): `scripts/setup_windows.ps1`, then
 `scripts/build_windows.ps1`.

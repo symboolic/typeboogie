@@ -218,3 +218,11 @@ class UpdatePageTest(unittest.TestCase):
         upd = updater.Update("1.0.1", "", 1, "x", 1, None)
         self.assertEqual(upd.page, "https://github.com/symboolic/typeboogie/releases/tag/v1.0.1")
         self.assertIsNone(runtime.update_mode())   # non frozen: niente aggiornamenti
+
+
+class StableAssetNamesTest(unittest.TestCase):
+    def test_updater_ignores_stable_aliases(self):
+        from keypiano import updater
+        import inspect
+        self.assertIn('f"{b}-{v}-macOS-arm64.zip"', inspect.getsource(updater))   # macOS: solo nomi esatti con la versione
+        self.assertIsNone(updater.WINDOWS_ASSET_RE.fullmatch("Typeboogie-windows-x64-setup.exe"))
