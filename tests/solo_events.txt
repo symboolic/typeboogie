@@ -1,0 +1,14 @@
+0 {'style': 'jazz'} b116d6e25b2e411c
+0 {'style': 'jazz'} 4cd2ed9e0f26a071
+1 {'style': 'ambient'} 2b38e6c9296b6602
+1 {'style': 'ambient'} 59a10c6d6be8676b
+2 {'style': 'classico'} 0b6a4df363439421
+2 {'style': 'classico'} b27baee0dad6c737
+3 {'style': 'lofi'} e9fabecd31e6e284
+3 {'style': 'lofi'} 4237233d0c6bc94a
+4 {'style': 'jazz', 'quantize': True, 'chord_window': 0.045} ac8af7f50edb4ca4
+4 {'style': 'jazz', 'quantize': True, 'chord_window': 0.045} 33f90370e235075b
+5 {'style': 'classico', 'modulation': 8.0, 'octaves': 5.0} 5c8477081baadfe0
+5 {'style': 'classico', 'modulation': 8.0, 'octaves': 5.0} 824994ffa6b7a391
+6 {'style': 'lofi', 'auto_base': False, 'tempo_scale': 1.15, 'improv': 1.0} 3cad6fbe7941b107
+6 {'style': 'lofi', 'auto_base': False, 'tempo_scale': 1.15, 'improv': 1.0} ba2f64b66f723ade

@@ -1,0 +1,321 @@
+# Release di Typeboogie (macOS e Windows), in job separati:
+#   build         — macOS: compila motore e app (firma ad-hoc) e fa il test della modalità singola; nessun segreto.
+#   sign          — macOS, environment «release» (solo main e tag v*): firma Developer ID, notarizzazione, zip.
+#                   Esegue solo scripts/sign_notarize.sh e gli strumenti di sistema: nessuna build né codice di terzi.
+#   build-windows — Windows x64: installer NSIS (non firmato: non c'è ancora un certificato di firma per Windows)
+#                   con selftest del motore; nessun segreto.
+#   source        — archivio del sorgente corrispondente (GPLv3, scripts/source_bundle.py) con i sorgenti delle
+#                   dipendenze di entrambe le piattaforme e le versioni di CPython usate dalle due build; nessun segreto.
+#   publish       — solo sui tag: crea la release GitHub (unico job con permesso di scrittura).
+# Parte con un tag vX.Y.Z (deve coincidere con keypiano/__init__.py) oppure a mano (Actions → Run workflow: solo artefatti).
+#
+# I segreti stanno nell'environment «release» (consentito solo ai tag v* e al branch main):
+#   MACOS_CERT_P12        certificato «Developer ID Application: Symboolic Srl (679YTWB626)» in .p12, base64
+#   MACOS_CERT_PASSWORD   password del .p12
+#   NOTARY_APPLE_ID       Apple ID di un membro del team Apple Developer di Symboolic
+#   NOTARY_PASSWORD       password specifica per l'app di quell'Apple ID
+#   NOTARY_TEAM_ID        679YTWB626
+# Le Actions sono fissate a uno SHA (il commento indica la versione).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15            # Apple Silicon
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      unsigned_sha256: ${{ steps.pack.outputs.sha256 }}
+      python: ${{ steps.pack.outputs.python }}
+    env:
+      KEYPIANO_ASSETS: ${{ github.workspace }}/.assets
+      KEYPIANO_SF2: ${{ github.workspace }}/.assets/soundfonts/GeneralUser-GS.sf2
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      UV_PYTHON_PREFERENCE: only-managed   # Python di uv, come in locale (non il Python.framework del runner)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Versione
+        id: ver
+        run: |
+          V=$(grep '__version__' keypiano/__init__.py | cut -d'"' -f2)
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versione non valida in keypiano/__init__.py"; exit 1; }
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$V" ]]; then
+            echo "::error::il tag non coincide con la versione $V in keypiano/__init__.py"; exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop/src-tauri
+          cache-all-crates: true
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version '=2.10.1' --locked   # versione fissata
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Dipendenze di sistema
+        run: brew install ninja fluid-synth   # fluid-synth solo per il test della modalità singola
+
+      - name: Asset (font, icone, soundfont e mascotte dalla CDN; FluidSynth compilato dal sorgente verificato, senza cache)
+        run: uv sync --frozen && ./scripts/setup_assets.sh
+
+      - name: Modalità singola invariata
+        run: |
+          out=$(PYTHONPATH=. uv run python tests/solo_fingerprint.py | tail -1); echo "$out"
+          [[ "$out" == *IDENTICO* ]]
+
+      - name: Build (firma ad-hoc) e selftest
+        id: pack
+        run: |
+          mkdir -p build
+          KEYPIANO_SIGN_ID=- ./scripts/build_dist.sh
+          KEYPIANO_SELFTEST=1 dist/Typeboogie.app/Contents/Resources/engine/keypiano-engine | grep -q "SELFTEST OK"
+          ditto -c -k --keepParent dist/Typeboogie.app build/Typeboogie-unsigned.zip
+          echo "sha256=$(shasum -a 256 build/Typeboogie-unsigned.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "python=$(uv run python -c 'import platform; print(platform.python_version())')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Typeboogie-unsigned
+          path: build/Typeboogie-unsigned.zip
+          retention-days: 7
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    # l'environment «release» è consentito solo a main e ai tag v*: sui branch la firma si salta
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+    outputs:
+      signed_sha256: ${{ steps.final.outputs.sha256 }}
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      UNSIGNED_SHA256: ${{ needs.build.outputs.unsigned_sha256 }}
+      KEYPIANO_REQUIRE_NOTARY: "1"
+      KEYPIANO_EXPECT_VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/sign_notarize.sh
+            scripts/LEGGIMI.txt
+            desktop/src-tauri/Entitlements.plist
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Typeboogie-unsigned
+          path: build
+
+      - name: Verifica dell'app ricevuta (prima di caricare le credenziali)
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versione non valida"; exit 1; }
+          echo "$UNSIGNED_SHA256  build/Typeboogie-unsigned.zip" | shasum -a 256 -c - || { echo "::error::artefatto diverso da quello della build"; exit 1; }
+          [ "$(unzip -Z -t build/Typeboogie-unsigned.zip | awk '{print $3}')" -lt 1073741824 ] || { echo "::error::app troppo grande"; exit 1; }
+          unzip -Z1 build/Typeboogie-unsigned.zip | grep -v '^Typeboogie\.app/' && { echo "::error::file fuori dal bundle"; exit 1; } || true
+          unzip -Z1 build/Typeboogie-unsigned.zip | grep -E '(^/|(^|/)\.\.(/|$))' && { echo "::error::percorsi non ammessi"; exit 1; } || true
+          mkdir -p work && ditto -x -k build/Typeboogie-unsigned.zip work
+          APP=work/Typeboogie.app
+          ROOT_APP=$(cd "$APP" && pwd -P)
+          while read -r l; do
+            tgt=$(readlink "$l"); base=$(dirname "$l")
+            [[ "$tgt" != /* ]] || { echo "::error::link assoluto: $l"; exit 1; }
+            if [ -d "$base/$tgt" ]; then t=$(cd "$base/$tgt" && pwd -P); else t=$(cd "$base/$(dirname "$tgt")" 2>/dev/null && pwd -P); fi
+            [[ -n "$t" && ( "$t" == "$ROOT_APP" || "$t" == "$ROOT_APP"/* ) ]] || { echo "::error::link che esce dal bundle: $l"; exit 1; }
+          done < <(find "$APP" -type l)
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = com.symboolic.keypiano ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$VERSION" ]
+
+      - name: Certificato di firma in un portachiavi temporaneo
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"; KP=$(openssl rand -hex 24)
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+
+      - name: Firma, notarizzazione e zip
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+        id: final
+        run: |
+          mkdir -p dist
+          scripts/sign_notarize.sh work/Typeboogie.app "dist/Typeboogie-$VERSION-macOS-arm64.zip"
+          spctl -a -vv work/Typeboogie.app
+          echo "sha256=$(shasum -a 256 "dist/Typeboogie-$VERSION-macOS-arm64.zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Pulizia portachiavi
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Typeboogie-macOS-arm64
+          path: dist/Typeboogie-*-macOS-arm64.zip
+          retention-days: 30
+          if-no-files-found: error
+
+  build-windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      installer_sha256: ${{ steps.pack.outputs.sha256 }}
+      python: ${{ steps.pack.outputs.python }}
+    env:
+      KEYPIANO_ASSETS: ${{ github.workspace }}\build\assets
+      UV_PYTHON_PREFERENCE: only-managed
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Versione
+        id: ver
+        run: |
+          $v = (Select-String -Path keypiano/__init__.py -Pattern '__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'versione non valida in keypiano/__init__.py' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "il tag non coincide con la versione $v" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop/src-tauri
+          cache-all-crates: true
+      - name: Tauri CLI
+        run: cargo install tauri-cli --version '=2.10.1' --locked   # versione fissata
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Asset e FluidSynth per Windows (archivio ufficiale verificato con SHA-256, senza cache)
+        run: ./scripts/setup_windows.ps1
+
+      - name: Build dell'installer e selftest del motore
+        id: pack
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          ./scripts/build_windows.ps1
+          $exe = "dist/Typeboogie-$env:VERSION-windows-x64/Typeboogie-$env:VERSION-windows-x64-setup.exe"
+          if (-not (Test-Path $exe)) { throw "installer mancante: $exe" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item $exe out/
+          $sha = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLowerInvariant()
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          $py = (uv run --frozen python -c "import platform; print(platform.python_version())").Trim()
+          "python=$py" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Typeboogie-windows-x64
+          path: out/Typeboogie-*-windows-x64-setup.exe
+          retention-days: 30
+          if-no-files-found: error
+
+  source:
+    needs: [build, build-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      source_sha256: ${{ steps.source.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Archivio del sorgente corrispondente (GPLv3)
+        id: source
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          SOURCE_PYTHON_VERSIONS: ${{ needs.build.outputs.python }},${{ needs.build-windows.outputs.python }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versione non valida"; exit 1; }
+          [[ "$SOURCE_PYTHON_VERSIONS" =~ ^[0-9]+\.[0-9]+\.[0-9]+,[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versioni di Python non valide"; exit 1; }
+          uv run --no-project --python 3.12 --with packaging python scripts/source_bundle.py
+          F="dist/Typeboogie-$VERSION-source.tar.gz"
+          [ -f "$F" ] || { echo "::error::archivio dei sorgenti mancante"; exit 1; }
+          echo "sha256=$(sha256sum "$F" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Typeboogie-source
+          path: dist/Typeboogie-*-source.tar.gz
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0   # già compresso
+
+  publish:
+    # solo per i tag: nessun segreto di firma qui, solo il permesso di creare la release
+    needs: [build, sign, build-windows, source]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Typeboogie-macOS-arm64
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Typeboogie-source
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Typeboogie-windows-x64
+          path: dist
+      - name: Release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SIGNED_SHA256: ${{ needs.sign.outputs.signed_sha256 }}
+          SOURCE_SHA256: ${{ needs.source.outputs.source_sha256 }}
+          WINDOWS_SHA256: ${{ needs.build-windows.outputs.installer_sha256 }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versione non valida"; exit 1; }
+          [[ "$GITHUB_REF_NAME" == "v$VERSION" ]] || { echo "::error::tag e versione non coincidono"; exit 1; }
+          echo "$SIGNED_SHA256  dist/Typeboogie-$VERSION-macOS-arm64.zip" | shasum -a 256 -c - || { echo "::error::pacchetto diverso da quello firmato"; exit 1; }
+          echo "$SOURCE_SHA256  dist/Typeboogie-$VERSION-source.tar.gz" | shasum -a 256 -c - || { echo "::error::archivio dei sorgenti diverso da quello della build"; exit 1; }
+          echo "$WINDOWS_SHA256  dist/Typeboogie-$VERSION-windows-x64-setup.exe" | shasum -a 256 -c - || { echo "::error::installer Windows diverso da quello della build"; exit 1; }
+          gh release create "v$VERSION" "dist/Typeboogie-$VERSION-macOS-arm64.zip" "dist/Typeboogie-$VERSION-windows-x64-setup.exe" \
+            "dist/Typeboogie-$VERSION-source.tar.gz" \
+            --title "Typeboogie $VERSION" --generate-notes --verify-tag
