@@ -1,0 +1,17 @@
+version: 2
+# Gli aggiornamenti di versione aspettano 14 giorni dall'uscita (cooldown); quelli di sicurezza no.
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { python: { patterns: ["*"] } }
+  - package-ecosystem: cargo
+    directory: /desktop/src-tauri
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { rust: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }

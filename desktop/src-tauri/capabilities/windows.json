@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "windows-window-controls",
+  "description": "Minimize and close the Windows panel from its custom title bar",
+  "platforms": ["windows"],
+  "windows": ["main"],
+  "permissions": ["core:window:allow-minimize", "core:window:allow-close"]
+}

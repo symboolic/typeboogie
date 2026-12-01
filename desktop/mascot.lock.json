@@ -1,0 +1,12 @@
+{
+  "_": "Mascotte di Typeboogie: asset sulla CDN, scaricati e verificati da scripts/fetch_assets.py al momento del pacchetto.",
+  "id": "v5",
+  "base": "https://cdn.prod.symboolic.com/keypiano/mascot/v5/",
+  "manifest": "manifest.json",
+  "manifest_sha256": "182740e9ab54a070f84d82e32b0ea1cad980b7f976be90b4ffa44534aed5b073",
+  "sizes": [
+    256,
+    384
+  ],
+  "_sizes": "risoluzioni incluse nell'app (celle in px): 256 è la radice del manifest, le altre stanno in <px>/; la 512 è solo sulla CDN"
+}

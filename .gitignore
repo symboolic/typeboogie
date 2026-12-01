@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.wav
+.DS_Store
+KeyPiano.spec
+desktop/engine-dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+# mascotte: scaricata dalla CDN da scripts/fetch_assets.py (vedi desktop/mascot.lock.json)
+desktop/ui/mascot/
+# asset distribuiti: sulla CDN, scaricati da scripts/fetch_assets.py (desktop/assets.lock.json)
+assets/audio/*.sf2
+desktop/ui/fonts/
+desktop/ui/brand/
+desktop/src-tauri/icons/
+desktop/src-tauri/AppIcon.icon/

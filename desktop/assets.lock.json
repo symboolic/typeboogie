@@ -1,0 +1,102 @@
+{
+  "_": "Asset distribuiti con Typeboogie: sulla CDN di Symboolic, scaricati e verificati (SHA-256) da scripts/fetch_assets.py prima della build. La mascotte ha il suo lock (desktop/mascot.lock.json).",
+  "base": "https://cdn.prod.symboolic.com/keypiano/",
+  "app": {
+    "id": "v1",
+    "path": "assets/v1/",
+    "manifest_sha256": "dfcb7aaa48c86c02966fcffe72104678b4eb844842b94cc210761da2a6902b6f",
+    "targets": {
+      "fonts/": "desktop/ui/fonts/",
+      "brand/": "desktop/ui/brand/",
+      "icons/": "desktop/src-tauri/icons/",
+      "AppIcon.icon/": "desktop/src-tauri/AppIcon.icon/"
+    }
+  },
+  "soundfont": {
+    "path": "soundfonts/GeneralUser-GS-2.0.3.sf2",
+    "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+    "target": "assets/audio/GeneralUser-GS.sf2"
+  },
+  "fluidsynth": {
+    "version": "2.6.2",
+    "url": "https://github.com/FluidSynth/fluidsynth/archive/refs/tags/v2.6.2.tar.gz",
+    "sha256": "ca376b42a3c1b186a4c8c248931789a455ac94a89b777394969d678010c2f91f",
+    "_": "sorgente compilato da scripts/setup_assets.sh (macOS) e incluso nell'archivio dei sorgenti delle release"
+  },
+  "windows_native": {
+    "_": "DLL native del pacchetto Windows: l'archivio binario ufficiale di FluidSynth (scaricato e verificato da scripts/setup_windows.ps1) e i sorgenti delle librerie che contiene, inclusi nell'archivio dei sorgenti delle release (scripts/source_bundle.py). Versioni dei codec lette dalle stringhe di sndfile.dll; mpg123 e libogg non riportano la versione nel binario e sono quelle del port vcpkg in uso al rilascio di libsndfile 1.2.2.",
+    "binary": {
+      "name": "FluidSynth 2.6.2 (Windows x64, C++11)",
+      "url": "https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.2/fluidsynth-v2.6.2-win10-x64-cpp11.zip",
+      "sha256": "808295345d43c9c428f3fa87d29fbf97a9926f356df95559ff2689f3bd4072d7"
+    },
+    "sources": [
+      {
+        "name": "SDL3",
+        "version": "3.2.10",
+        "license": "Zlib",
+        "dll": "SDL3.dll",
+        "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.2.10/SDL3-3.2.10.tar.gz",
+        "sha256": "f87be7b4dec66db4098e9c167b2aa34e2ca10aeb5443bdde95ae03185ed513e0"
+      },
+      {
+        "name": "libsndfile",
+        "version": "1.2.2",
+        "license": "LGPL-2.1-or-later",
+        "dll": "sndfile.dll",
+        "url": "https://github.com/libsndfile/libsndfile/releases/download/1.2.2/libsndfile-1.2.2.tar.xz",
+        "sha256": "3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e"
+      },
+      {
+        "name": "FLAC",
+        "version": "1.4.2",
+        "license": "BSD-3-Clause (libFLAC)",
+        "dll": "statico in sndfile.dll",
+        "url": "https://github.com/xiph/flac/releases/download/1.4.2/flac-1.4.2.tar.xz",
+        "sha256": "e322d58a1f48d23d9dd38f432672865f6f79e73a6f9cc5a5f57fcaa83eb5a8e4"
+      },
+      {
+        "name": "Opus",
+        "version": "1.4",
+        "license": "BSD-3-Clause",
+        "dll": "statico in sndfile.dll",
+        "url": "https://github.com/xiph/opus/releases/download/v1.4/opus-1.4.tar.gz",
+        "sha256": "c9b32b4253be5ae63d1ff16eea06b94b5f0f2951b7a02aceef58e3a3ce49c51f"
+      },
+      {
+        "name": "libvorbis",
+        "version": "1.3.7",
+        "license": "BSD-3-Clause",
+        "dll": "statico in sndfile.dll",
+        "url": "https://github.com/xiph/vorbis/releases/download/v1.3.7/libvorbis-1.3.7.tar.xz",
+        "sha256": "b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b"
+      },
+      {
+        "name": "libogg",
+        "version": "1.3.5",
+        "license": "BSD-3-Clause",
+        "dll": "statico in sndfile.dll",
+        "inferred": true,
+        "url": "https://github.com/xiph/ogg/releases/download/v1.3.5/libogg-1.3.5.tar.xz",
+        "sha256": "c4d91be36fc8e54deae7575241e03f4211eb102afb3fc0775fbbc1b740016705"
+      },
+      {
+        "name": "LAME",
+        "version": "3.100",
+        "license": "LGPL-2.0-or-later",
+        "dll": "statico in sndfile.dll",
+        "url": "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+        "sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
+      },
+      {
+        "name": "mpg123",
+        "version": "1.31.3",
+        "license": "LGPL-2.1",
+        "dll": "statico in sndfile.dll",
+        "inferred": true,
+        "url": "https://www.mpg123.de/download/mpg123-1.31.3.tar.bz2",
+        "sha256": "1ca77d3a69a5ff845b7a0536f783fee554e1041139a6b978f6afe14f5814ad1a"
+      }
+    ]
+  }
+}

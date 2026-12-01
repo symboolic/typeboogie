@@ -1,0 +1,28 @@
+Typeboogie: un pianoforte che improvvisa mentre scrivi
+====================================================
+
+Requisiti: Mac con Apple Silicon (M1 o successivi), macOS 14 Sonoma o più recente.
+
+INSTALLAZIONE
+1. Scompatta lo zip e trascina Typeboogie.app in Applicazioni.
+2. Aprila con doppio clic e conferma l'apertura. Le build ufficiali sono firmate e
+   notarizzate; le build locali di sviluppo possono richiedere un'autorizzazione aggiuntiva
+   in Impostazioni di Sistema → Privacy e sicurezza.
+3. Concedi il permesso "Monitoraggio input" (Impostazioni di Sistema → Privacy e sicurezza →
+   Monitoraggio input → Typeboogie), poi esci (icona → Esci) e riapri l'app.
+4. Se attivi l'Ensemble, consenti anche l'accesso alla "Rete locale" quando lo chiede.
+
+Typeboogie vive nella barra dei menu (icona del pianoforte): un clic apre il pannello con la
+mascotte, il pentagramma che scorre e tutti i menù. Scrivi in qualsiasi programma: parte la base
+e la tastiera suona. Chiudere la finestra non chiude l'app: per uscire usa l'icona → Esci. Typeboogie non registra i caratteri digitati, solo posizione e ritmo dei tasti.
+
+SUONARE INSIEME (Ensemble)
+- Una sola persona, quella con le casse, sceglie Ensemble → Multiplayer → Host.
+- Tutti gli altri scelgono Multiplayer → Client. Serve la stessa rete Wi‑Fi (non quella ospiti).
+- Il "testimone" da solista (★) passa a turno fra chi sta scrivendo; gli altri accompagnano.
+- Da Ensemble → Il mio strumento puoi scegliere il tuo timbro.
+
+AGGIORNAMENTI
+Typeboogie controlla da solo se c'è una nuova versione (Sistema → Versione) e la installa con un
+clic, mantenendo i permessi.
+
