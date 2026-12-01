@@ -24,6 +24,10 @@ distribution is GPL-3.0-or-later (see below and the full GPLv3 text in [COPYING]
 | Windows: libvorbis 1.3.7, libogg 1.3.5 (static in `sndfile.dll`) | BSD-3-Clause | [libvorbis](licenses/windows/libvorbis-BSD-3-Clause.txt), [libogg](licenses/windows/libogg-BSD-3-Clause.txt) · [source](https://downloads.xiph.org/releases/) |
 | Windows: LAME 3.100 (static in `sndfile.dll`) | LGPL-2.0-or-later | [License](licenses/windows/LAME-LGPL-2.0.txt) · [source](https://sourceforge.net/projects/lame/files/lame/3.100/) |
 | Windows: mpg123 1.31.3 (static in `sndfile.dll`) | LGPL-2.1 | [License](licenses/windows/mpg123-LGPL-2.1.txt) · [source](https://www.mpg123.de/download/) |
+| CPython (interpreter bundled in the engine) | PSF-2.0 | `CPython-<version>-LICENSE.txt` copied from the bundled interpreter; incorporated software in [licenses/python-runtime/CPython-incorporated-software.rst](licenses/python-runtime/CPython-incorporated-software.rst) |
+| OpenSSL 3 (linked into CPython) | Apache-2.0 | [licenses/python-runtime/OpenSSL-Apache-2.0.txt](licenses/python-runtime/OpenSSL-Apache-2.0.txt) |
+| libffi (CPython `ctypes`) | MIT | [licenses/python-runtime/libffi-MIT.txt](licenses/python-runtime/libffi-MIT.txt) |
+| zlib, bzip2, xz/liblzma, expat (CPython modules) | zlib, bzip2 (BSD-style), 0BSD/public domain, MIT | [licenses/python-runtime/](licenses/python-runtime/) |
 | GeneralUser GS SoundFont | GeneralUser GS License v2.0 | [License](licenses/GeneralUser-GS-License-v2.0.txt); S. Christian Collins |
 | Bravura | SIL OFL 1.1 | [License](licenses/fonts/Bravura-OFL.txt); Steinberg |
 | Manrope | SIL OFL 1.1 | [License](licenses/fonts/manrope-OFL.txt) |
