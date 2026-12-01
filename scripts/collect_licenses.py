@@ -2,6 +2,7 @@
 
 import shutil
 import sys
+import sysconfig
 from importlib.metadata import distribution
 from pathlib import Path
 
@@ -16,6 +17,12 @@ def collect(destination: Path):
     for filename in ("LICENSE", "COPYING", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / filename, destination / filename)
     shutil.copytree(ROOT / "licenses", destination / "libraries", dirs_exist_ok=True)
+    # licenza dell'interprete Python incluso nel pacchetto (la stessa versione che esegue la build)
+    cpython = Path(sysconfig.get_paths()["stdlib"]) / "LICENSE.txt"
+    if cpython.is_file():
+        runtime = destination / "libraries" / "python-runtime"
+        runtime.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(cpython, runtime / f"CPython-{sys.version.split()[0]}-LICENSE.txt")
     pending = ["numpy", "pyfluidsynth", "pynput", "linkpython-extern", "pyinstaller"]
     seen = set()
     while pending:

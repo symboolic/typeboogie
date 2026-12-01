@@ -1,6 +1,6 @@
 [package]
 name = "keypiano"
-version = "1.0.0"
+version = "1.0.1"
 description = "Typeboogie — un pianoforte che improvvisa mentre scrivi"
 edition = "2021"
 license = "MIT"
