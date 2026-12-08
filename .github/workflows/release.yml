@@ -68,7 +68,7 @@ jobs:
       - name: Tauri CLI
         run: cargo install tauri-cli --version '=2.10.1' --locked   # versione fissata
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Dipendenze di sistema
         run: brew install ninja fluid-synth   # fluid-synth solo per il test della modalità singola
 
@@ -220,7 +220,7 @@ jobs:
           cache-all-crates: true
       - name: Tauri CLI
         run: cargo install tauri-cli --version '=2.10.1' --locked   # versione fissata
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Asset e FluidSynth per Windows (archivio ufficiale verificato con SHA-256, senza cache)
         run: ./scripts/setup_windows.ps1
@@ -260,7 +260,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Archivio del sorgente corrispondente (GPLv3)
         id: source
         env:
